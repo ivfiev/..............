@@ -26,6 +26,7 @@ vim.opt.shiftwidth = 0
 vim.opt.expandtab = true
 vim.opt.autoindent = true
 vim.opt.smartindent = false
+vim.cmd.syntax("off")
 
 vim.keymap.set({ "n", "x" }, "q", "<Nop>")
 vim.keymap.set("n", "<leader>q", "q") -- @ in v already works
@@ -658,7 +659,6 @@ require("lazy").setup({
 				local only_semtoks = { "go" } -- TS not maintained? would test debug break if skip install?
 				local function start_treesitter(buf, lang)
 					if vim.list_contains(only_semtoks, lang) then -- install but don't enable
-						vim.cmd("setloc syntax=OFF")
 						return
 					end
 					vim.treesitter.start(buf, lang)
@@ -1084,6 +1084,10 @@ require("lazy").setup({
 				heading = {
 					width = "block",
 					sign = false,
+				},
+				code = {
+					sign = false,
+					disable_background = true, -- :TSInstall diff ...
 				},
 			},
 		},

@@ -1,0 +1,240 @@
+// Zed settings
+//
+// For information on how to configure Zed, see the Zed
+// documentation: https://zed.dev/docs/configuring-zed
+//
+// To see all of Zed's default settings without changing your
+// custom settings, run `zed: open default settings` from the
+// command palette (cmd-shift-p / ctrl-shift-p)
+// {
+//   "title_bar": {
+//     "show_sign_in": false
+//   },
+//   "preview_tabs": {
+//     "enabled": true
+//   },
+//   "tabs": {
+//     "file_icons": false,
+//     "git_status": false
+//   },
+//   "toolbar": {
+//     "code_actions": true,
+//     "selections_menu": true,
+//     "quick_actions": false,
+//     "breadcrumbs": false
+//   },
+//   "tab_bar": {
+//     "show_tab_bar_buttons": false,
+//     "show_nav_history_buttons": false,
+//     "show": true
+//   },
+//   "diff_view_style": "unified",
+//   "semantic_tokens": "combined",
+//   "telemetry": {
+//     "diagnostics": false,
+//     "metrics": false,
+//     "anthropic_retention": false
+//   },
+//   "vim_mode": true,
+//   "ui_font_size": 16,
+//   "buffer_font_size": 15,
+//   "theme": {
+//     "mode": "system",
+//     "light": "Ayu Light",
+//     "dark": "Tokyo Night",
+//   },
+// }
+
+{
+    "diagnostics": {
+        "lsp_pull_diagnostics": {
+            "enabled": true
+        },
+        "inline": {
+            "enabled": false
+        }
+    },
+    "icon_theme": "Material Icon Theme",
+    "project_panel": {
+        "bold_folder_labels": true,
+        "folder_indicator": "both",
+        "hide_gitignore": false,
+    },
+    "show_edit_predictions": false,
+    "edit_predictions": {
+        "allow_data_collection": "no",
+    },
+    "window_title_format": "${projectName}${separator}${fileName}",
+    "cli_default_open_behavior": "existing_window",
+    "file_finder": {
+        "file_icons": true,
+    },
+    "status_bar": {
+        "show_active_file": true,
+    },
+    "cursor_animation": {
+        "enabled": true,
+    },
+    "vim_mode": true,
+    "vim": {
+        "use_smartcase_find": true,
+        "toggle_relative_line_numbers": false,
+        "use_system_clipboard": "always",
+        "use_regex_search": true,
+        "highlight_on_yank_duration": 150,
+    },
+    "use_smartcase_search": true,
+    "seed_search_query_from_cursor": "selection",
+    "search": { "regex": true },
+
+    "gutter": { "folds": false, "line_numbers": true },
+    "relative_line_numbers": "disabled",
+    "current_line_highlight": "all",
+    "cursor_blink": false,
+    "soft_wrap": "none",
+    "tab_size": 4,
+    "hard_tabs": false,
+    "auto_indent": "preserve_indent",
+    "vertical_scroll_margin": 5,
+    "horizontal_scroll_margin": 5,
+    "scroll_beyond_last_line": "vertical_scroll_margin",
+    "show_wrap_guides": false,
+    "show_whitespaces": "none",
+    "indent_guides": { "enabled": false },
+    "scrollbar": { "show": "never" },
+    "selection_highlight": false,
+    "rounded_selection": false,
+
+    "title_bar": { "show_sign_in": false },
+    "tab_bar": {
+        "show": false,
+        "show_tab_bar_buttons": false,
+        "show_nav_history_buttons": false,
+    },
+    "preview_tabs": { "enabled": true },
+    "tabs": { "file_icons": false, "git_status": false },
+    "toolbar": {
+        "breadcrumbs": false,
+        "quick_actions": false,
+        "code_actions": false,
+        "selections_menu": false,
+    },
+    "diff_view_style": "unified",
+    "semantic_tokens": "combined",
+    "telemetry": {
+        "diagnostics": false,
+        "metrics": false,
+        "anthropic_retention": false,
+    },
+
+    "ui_font_size": 17.0,
+    "buffer_font_size": 15.5,
+    "buffer_line_height": "standard",
+    // Built-in theme with the palette from init.lua.
+    "theme": "Tokyo Night",
+    "theme_overrides": {
+        "Tokyo Night": {
+            "background": "#070407",
+            "surface.background": "#070407",
+            "elevated_surface.background": "#070407",
+            "panel.background": "#070407",
+            "panel.overlay_background": "#070407",
+            "status_bar.background": "#070407",
+            "title_bar.background": "#070407",
+            "title_bar.inactive_background": "#070407",
+            "toolbar.background": "#070407",
+            "tab_bar.background": "#070407",
+            "tab.active_background": "#070407",
+            "tab.inactive_background": "#070407",
+            "editor.background": "#070407",
+            "editor.gutter.background": "#070407",
+            "editor.foreground": "#c0caf5",
+            "editor.active_line.background": "#001122",
+            "editor.active_line_number": "#00cccc",
+            "editor.line_number": "#565f89",
+            "editor.document_highlight.bracket_background": "#ff440088",
+            "terminal.background": "#070407",
+            "terminal.ansi.background": "#070407",
+            "text": "#c0caf5",
+            "text.accent": "#00cccc",
+            "element.selected": "#002244",
+            "element.hover": "#002244",
+            "ghost_element.selected": "#002244",
+            "ghost_element.hover": "#002244",
+            "search.match_background": "#661166",
+            "vim.yank.background": "#ff4400",
+            "ghost_element.background": "#00000000",
+            "text.muted": "#c0caf5",
+            "icon.muted": "#c0caf5",
+            "editor.subheader.background": "#002244",
+            "error.background": "#002244",
+            "warning.background": "#002244",
+            "hint.background": "#002244",
+            "info.background": "#002244",
+            "players": [
+                {
+                    "cursor": "#c0caf5",
+                    "background": "#c0caf5",
+                    "selection": "#661166",
+                },
+            ],
+            "syntax": {
+                "comment": { "color": "#565f89", "font_style": "italic" },
+                "comment.doc": { "color": "#565f89", "font_style": "italic" },
+                "keyword": { "color": "#bb9af7", "font_style": "normal" },
+                "function": { "color": "#7aa2f7" },
+                "type": { "color": "#2ac3de" },
+                "string": { "color": "#9ece6a" },
+                "number": { "color": "#ff9e64" },
+                "boolean": { "color": "#ff9e64" },
+                "constant": { "color": "#ff9e64" },
+                "operator": { "color": "#89ddff" },
+                "variable.special": { "color": "#d070d0" },
+            },
+        },
+    },
+
+
+    // LSP shite
+    "languages": {
+    "CSharp": {
+      "language_servers": ["roslyn"],
+      "tab_size": 4,
+      "format_on_save": "on",
+      "formatter": "language_server"
+    }
+  },
+  "lsp": {
+    "roslyn": {
+      "settings": {
+        "csharp|background_analysis": {
+          "dotnet_analyzer_diagnostics_scope": "openFiles",
+          "dotnet_compiler_diagnostics_scope": "openFiles"
+        },
+        "csharp|completion": {
+          "dotnet_show_name_completion_suggestions": true,
+          "dotnet_show_completion_items_from_unimported_namespaces": true,
+          "dotnet_trigger_completion_in_argument_lists": true
+        },
+        "csharp|code_lens": {
+          "dotnet_enable_references_code_lens": false,
+          "dotnet_enable_tests_code_lens": false
+        },
+        "csharp|inlay_hints": {
+          "dotnet_enable_inlay_hints_for_parameters": false,
+          "csharp_enable_inlay_hints_for_types": false
+        },
+        "csharp|navigation": {
+          "dotnet_navigate_to_decompiled_sources": true,
+          "dotnet_navigate_to_source_link_and_embedded_sources": true
+        },
+        "csharp|formatting": {
+          "dotnet_organize_imports_on_format": true
+        },
+        "csharp|projects": {
+          "dotnet_enable_automatic_restore": true
+        }
+      }
+    }
+  }
+}

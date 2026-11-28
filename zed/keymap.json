@@ -1,0 +1,163 @@
+// Zed keymap
+//
+// For information on binding keys, see the Zed
+// documentation: https://zed.dev/docs/key-bindings
+//
+// To see the default key bindings run `zed: open default keymap`
+// from the command palette.
+[
+    {
+        "context": "Editor && mode == full && VimControl && !menu",
+        "bindings": {
+            "shift-h": "vim::FirstNonWhitespace",
+            "shift-l": "vim::EndOfLine",
+        },
+    },
+    {
+        "context": "Editor && mode == full && (vim_mode == normal || vim_mode == visual) && !menu",
+        "bindings": {
+            ",": null,
+            ", ,": "vim::RepeatFindReversed",
+            "q": null,
+            "g shift-f": "pane::DeploySearch",
+            "g a": "editor::ToggleCodeActions",
+            "ctrl-u": ["workspace::SendKeystrokes", "ctrl-u z z"],
+            "ctrl-d": ["workspace::SendKeystrokes", "ctrl-d z z"],
+            "ctrl-p": ["vim::Paste", { "preserve_clipboard": true }],
+            "ctrl-shift-p": [
+                "vim::Paste",
+                { "before": true, "preserve_clipboard": true },
+            ],
+            "ctrl-s": "workspace::Save",
+        },
+    },
+    {
+        "context": "Editor && mode == full && vim_mode == normal && !menu",
+        "bindings": {
+            // Comma leader, macros and editing.
+            ", q": "vim::ToggleRecord",
+            "q i": "vim::InsertAtPrevious",
+            "q v": "vim::RestoreVisualSelection",
+            "q r": "buffer_search::DeployReplace",
+            "q shift-r": ["pane::DeploySearch", { "replace_enabled": true }],
+            "shift-q": "diagnostics::Deploy",
+            "shift-u": "vim::Redo",
+            "*": "buffer_search::UseSelectionForFind",
+
+            // Finders, symbols and language actions.
+            "g b": "buffer_search::Deploy",
+            "g f": "file_finder::Toggle",
+            "g h": "zed::OpenDocs",
+            "g shift-t": "command_palette::Toggle",
+            "g e": "diagnostics::Deploy",
+            "g n": "editor::Rename",
+            "g r": "editor::FindAllReferences",
+            "g i": "editor::GoToImplementation",
+            "g s": "project_symbols::Toggle",
+            "g t": "editor::GoToTypeDefinition",
+            "g shift-d s": "outline::Toggle",
+            "g shift-i shift-h": "editor::ToggleInlayHints",
+            ", l r": "editor::RestartLanguageServer",
+            ", f s": "pane::RevealInProjectPanel",
+            ", g d": "git_panel::CompareAgainstBase",
+            ", g b": "git::Blame",
+            ", d": "workspace::ClearAllNotifications",
+            ", shift-i": "dev::OpenHighlightsTreeView",
+
+            // Tabs and panes.
+            "' '": "tab_switcher::ToggleAll",
+            ", tab": "pane::SplitVertical",
+            "ctrl-w z": "workspace::ToggleZoom",
+        },
+    },
+    {
+        "context": "Editor && mode == full && vim_mode == visual && !menu",
+        "bindings": {
+            ">": ["workspace::SendKeystrokes", "> g v"],
+            "<": ["workspace::SendKeystrokes", "< g v"],
+            "g y": ["workspace::SendKeystrokes", "y g v escape"],
+            "*": "buffer_search::UseSelectionForFind",
+            "/": "buffer_search::Deploy",
+            "q r": [
+                "buffer_search::Deploy",
+                { "replace_enabled": true, "selection_search_enabled": true },
+            ],
+        },
+    },
+    {
+        "context": "(Editor && mode == full && (vim_mode == normal || vim_mode == insert) && !menu) || Terminal",
+        "bindings": {
+            "ctrl-a": "pane::AlternateFile",
+            "ctrl-/": "terminal_panel::Toggle",
+        },
+    },
+    {
+        "context": "(Editor && mode == full && vim_mode == normal && !menu) || Terminal || EmptyPane",
+        "bindings": {
+            "' 1": ["pane::ActivateItem", 0],
+            "' 2": ["pane::ActivateItem", 1],
+            "' 3": ["pane::ActivateItem", 2],
+            "' 4": ["pane::ActivateItem", 3],
+            "' 5": ["pane::ActivateItem", 4],
+            "' 6": ["pane::ActivateItem", 5],
+            "' 7": ["pane::ActivateItem", 6],
+            "' 8": ["pane::ActivateItem", 7],
+            "' 9": ["pane::ActivateItem", 8],
+        },
+    },
+    {
+        "context": "TabSwitcher || (TabSwitcher > Picker > Editor)",
+        "bindings": {
+            "ctrl-x": "tab_switcher::CloseSelectedItem",
+        },
+    },
+    {
+        "context": "(Editor && mode == full && vim_mode == normal && !menu) || EmptyPane",
+        "bindings": {
+            ", t": "terminal_panel::ToggleFocus",
+            ", shift-t": "workspace::NewCenterTerminal",
+        },
+    },
+    {
+        "context": "EmptyPane",
+        "bindings": {
+            "g f": "file_finder::Toggle",
+            "g shift-f": "pane::DeploySearch",
+            "' '": "tab_switcher::Toggle",
+        },
+    },
+    {
+        "context": "Editor && mode == full && vim_mode == insert",
+        "bindings": {
+            "ctrl-w": null,
+            "ctrl-s": ["workspace::SendKeystrokes", "escape ctrl-s"],
+            "ctrl-p": "editor::Paste",
+        },
+    },
+    {
+        "context": "(Editor && !menu) || Terminal",
+        "bindings": {
+            "ctrl-w h": "workspace::ActivatePaneLeft",
+            "ctrl-w j": "workspace::ActivatePaneDown",
+            "ctrl-w k": "workspace::ActivatePaneUp",
+            "ctrl-w l": "workspace::ActivatePaneRight",
+            "ctrl-w s": "pane::SplitHorizontal",
+            "ctrl-w v": "pane::SplitVertical",
+            "ctrl-w w": "workspace::ActivateNextPane",
+            "ctrl-w z": "workspace::ToggleZoom",
+        },
+    },
+    {
+        "context": "Terminal",
+        "bindings": {
+            "ctrl-s": null,
+            "ctrl-o": "pane::GoBack",
+        },
+    },
+    {
+        "context": "Editor && vim_mode == normal",
+        "bindings": {
+            ", p": "projects::OpenRecent",
+        },
+    },
+]

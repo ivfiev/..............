@@ -687,6 +687,7 @@ require("lazy").setup({
 				local available = treesitter.get_available()
 				local installed = treesitter.get_installed()
 				local only_semtoks = { "go" } -- TS not maintained? would test debug break if skip install?
+				local no_indentexpr = { "go", "c_sharp" }
 				local function start_treesitter(buf, lang)
 					if vim.list_contains(only_semtoks, lang) then -- install but don't enable
 						return
@@ -694,7 +695,7 @@ require("lazy").setup({
 					vim.treesitter.start(buf, lang)
 					vim.wo[0][0].foldexpr = "v:lua.vim.treesitter.foldexpr()"
 					vim.wo[0][0].foldmethod = "expr"
-					if vim.bo.filetype ~= "go" and vim.bo.filetype ~= "cs" then
+					if not vim.list_contains(no_indentexpr, lang) then
 						vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
 					end
 				end

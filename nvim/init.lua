@@ -26,7 +26,6 @@ vim.opt.shiftwidth = 0
 vim.opt.expandtab = true
 vim.opt.autoindent = true
 vim.opt.smartindent = false
-vim.cmd.syntax("off")
 
 vim.keymap.set({ "n", "x" }, "q", "<Nop>")
 vim.keymap.set("n", "<leader>q", "q") -- @ in v already works
@@ -183,23 +182,41 @@ vim.api.nvim_create_autocmd("FileType", {
 		vim.cmd([[iabbrev <buffer> ife if err != nil {<CR>return err<C-o>b<Esc>]])
 	end,
 })
+vim.api.nvim_create_autocmd("FileType", {
+	pattern = "cs",
+	callback = function()
+		vim.g.dotnet_errors_only = true
+		vim.g.dotnet_show_project_file = false
+		vim.cmd("compiler dotnet")
+		vim.bo.makeprg = "dotnet msbuild -restore"
+	end,
+})
 vim.api.nvim_create_autocmd("BufReadPost", {
 	callback = function()
 		pcall(vim.cmd, [[norm! g`"zz]])
 	end,
 })
+local function check_time()
+	local bufs = vim.api.nvim_list_bufs()
+	for _, buf in ipairs(bufs) do
+		if
+			vim.bo[buf].buftype == ""
+			and vim.api.nvim_buf_is_loaded(buf)
+			and not vim.bo[buf].modified
+			and vim.api.nvim_buf_get_name(buf) ~= ""
+		then
+			pcall(vim.cmd.checktime, buf)
+		end
+	end
+end
+vim.api.nvim_create_user_command("CheckTime", check_time, {})
 vim.api.nvim_create_autocmd("FocusGained", {
+	callback = check_time,
+})
+vim.api.nvim_create_autocmd("WinLeave", {
 	callback = function()
-		local bufs = vim.api.nvim_list_bufs()
-		for _, buf in ipairs(bufs) do
-			if
-				vim.bo[buf].buftype == ""
-				and vim.api.nvim_buf_is_loaded(buf)
-				and not vim.bo[buf].modified
-				and vim.api.nvim_buf_get_name(buf) ~= ""
-			then
-				pcall(vim.cmd.checktime, buf)
-			end
+		if vim.bo.filetype == "codecompanion_cli" then
+			check_time()
 		end
 	end,
 })
@@ -269,7 +286,12 @@ vim.api.nvim_create_autocmd("VimEnter", {
 					vim.cmd("SessionLoad")
 				end
 				-- kill garbage bufs
-				vim.defer_fn(only_files, 25)
+				vim.defer_fn(function()
+					only_files()
+					vim.api.nvim_exec_autocmds("User", {
+						pattern = "VimReady",
+					})
+				end, 25)
 			end)
 		end
 	end,
@@ -361,12 +383,18 @@ vim.keymap.set("t", "<S-Esc>", [[<C-\><C-n>]])
 vim.keymap.set("t", "<C-o>", [[<C-\><C-n><C-o>]])
 vim.api.nvim_create_autocmd({ "TermOpen", "BufEnter", "TabEnter" }, {
 	callback = function()
-		if vim.bo.buftype == "terminal" and vim.bo.filetype == "" then
+		if vim.bo.buftype == "terminal" and (vim.bo.filetype == "" or vim.bo.filetype == "codecompanion_cli") then
 			local buf = vim.api.nvim_get_current_buf()
 			vim.schedule(function()
 				if vim.api.nvim_get_current_buf() == buf then
 					LAST_TERM = buf
 					vim.cmd("startinsert")
+					if vim.bo.filetype == "codecompanion_cli" and vim.opt_local.buflisted ~= true then
+						vim.opt_local.number = false
+						vim.opt_local.relativenumber = false
+						vim.opt_local.signcolumn = "no"
+						vim.opt_local.buflisted = true
+					end
 				end
 			end)
 		end
@@ -541,6 +569,8 @@ local spam = {
 	"No configuration selected",
 	"Debug adapter disconnected",
 	"File restored from index. Undo with",
+	"inotify: Couldn't watch",
+	"Roslyn project initialization complete",
 }
 local orig_msg_show = ui2messages.msg_show
 ui2messages.msg_show = function(kind, content, replace_last, _, append, id, trigger)
@@ -664,7 +694,7 @@ require("lazy").setup({
 					vim.treesitter.start(buf, lang)
 					vim.wo[0][0].foldexpr = "v:lua.vim.treesitter.foldexpr()"
 					vim.wo[0][0].foldmethod = "expr"
-					if vim.bo.filetype ~= "go" then
+					if vim.bo.filetype ~= "go" and vim.bo.filetype ~= "cs" then
 						vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
 					end
 				end
@@ -856,59 +886,34 @@ require("lazy").setup({
 		},
 
 		{
-			"nvim-neo-tree/neo-tree.nvim",
-			keys = { "<leader>fs" },
-			branch = "v3.x",
-			dependencies = {
-				"nvim-lua/plenary.nvim",
-				"MunifTanjim/nui.nvim",
-				"nvim-tree/nvim-web-devicons", -- optional, but recommended
-			},
-			lazy = true, -- neo-tree will lazily load itself
+			"stevearc/oil.nvim",
+			dependencies = { "nvim-tree/nvim-web-devicons" },
+			event = "User VimReady",
 			config = function()
-				require("neo-tree").setup({
-					window = {
-						popup = {
-							size = {
-								height = "100%",
-								width = "100%",
-							},
-							position = "50%",
-						},
-						mapping_options = {
-							noremap = true,
-							nowait = true,
-						},
-						mappings = {
-							["<esc>"] = "close_window",
-							["l"] = "open",
-							["h"] = "open",
-							["<C-l>"] = "open",
-							["t"] = false,
-							["f"] = false,
-							["m"] = false, --flash
-							["M"] = "move",
-						},
+				local oil = require("oil")
+				oil.setup({
+					cleanup_delay_ms = 10000,
+					columns = {
+						"icon",
 					},
-					filesystem = {
-						window = {
-							position = "current",
-						},
-						follow_current_file = {
-							enabled = true,
-							leave_dirs_open = true,
-						},
-						hijack_netrw_behavior = "disabled", -- replace netrw
-						filtered_items = {
-							hide_dotfiles = false,
-							hide_gitignored = false,
-							hide_by_name = {
-								".git",
-							},
+					view_options = {
+						show_hidden = true,
+					},
+					skip_confirm_for_simple_edits = false,
+					keymaps = {
+						["gd"] = {
+							callback = function()
+								oil.set_columns({ "permissions", "mtime", "icon", "size" })
+							end,
 						},
 					},
 				})
-				vim.keymap.set({ "n" }, "<leader>fs", "<Cmd>Neotree filesystem reveal<CR>", { silent = true })
+				vim.schedule(function()
+					if vim.api.nvim_buf_get_name(0) == "" and #vim.api.nvim_list_bufs() == 1 then
+						vim.cmd("Oil")
+					end
+				end)
+				vim.keymap.set("n", "<BS>", "<cmd>Oil<cr>", { silent = true })
 			end,
 		},
 
@@ -1220,6 +1225,43 @@ require("lazy").setup({
 						client.server_capabilities.documentRangeFormattingProvider = false
 					end,
 				})
+				vim.lsp.config("roslyn_ls", {
+					capabilities = capabilities,
+					settings = {
+						["csharp|background_analysis"] = {
+							dotnet_analyzer_diagnostics_scope = "openFiles",
+							dotnet_compiler_diagnostics_scope = "openFiles",
+						},
+						["csharp|symbol_search"] = {
+							dotnet_search_reference_assemblies = true,
+						},
+						["csharp|completion"] = {
+							dotnet_show_name_completion_suggestions = true,
+							dotnet_show_completion_items_from_unimported_namespaces = true,
+							dotnet_provide_regex_completions = true,
+						},
+						["csharp|code_lens"] = {
+							dotnet_enable_references_code_lens = false,
+						},
+						["csharp|inlay_hints"] = {
+							csharp_enable_inlay_hints_for_implicit_object_creation = true,
+							csharp_enable_inlay_hints_for_implicit_variable_types = true,
+							csharp_enable_inlay_hints_for_lambda_parameter_types = true,
+							csharp_enable_inlay_hints_for_types = true,
+							dotnet_enable_inlay_hints_for_indexer_parameters = true,
+							dotnet_enable_inlay_hints_for_literal_parameters = true,
+							dotnet_enable_inlay_hints_for_object_creation_parameters = true,
+							dotnet_enable_inlay_hints_for_other_parameters = true,
+							dotnet_enable_inlay_hints_for_parameters = true,
+							dotnet_suppress_inlay_hints_for_parameters_that_differ_only_by_suffix = true,
+							dotnet_suppress_inlay_hints_for_parameters_that_match_argument_name = true,
+							dotnet_suppress_inlay_hints_for_parameters_that_match_method_intent = true,
+						},
+						["csharp|formatting"] = {
+							dotnet_organize_imports_on_format = true,
+						},
+					},
+				})
 
 				-- :Mason
 				-- require("mason-tool-installer").setup({ ensure_installed = { ... }})
@@ -1369,6 +1411,35 @@ require("lazy").setup({
 				})
 				-- go
 				require("dap-go").setup()
+				-- .net
+				dap.adapters.coreclr = {
+					type = "executable",
+					command = "netcoredbg",
+					args = { "--interpreter=vscode" },
+				}
+				dap.configurations.cs = {
+					{
+						type = "coreclr",
+						name = "Attach",
+						request = "attach",
+						processId = require("dap.utils").pick_process, -- VSTEST_HOST_DEBUG=1 dotnet test --filter "FullyQualifiedName~TestName" && attach
+					},
+				}
+
+				local exn_toggle = Toggle:new(true, function()
+					dap.set_exception_breakpoints({ "all" })
+					vim.notify("Exception breakpoints ON")
+				end, function()
+					dap.set_exception_breakpoints({})
+					vim.notify("Exception breakpoints OFF")
+				end)
+				vim.api.nvim_create_user_command("DapToggleExns", function()
+					if dap.session() then
+						exn_toggle:toggle()
+					else
+						vim.notify("Not in a session!", 4)
+					end
+				end, {})
 
 				vim.fn.sign_define("DapBreakpoint", { text = "●", texthl = "DapBreakpoint" })
 				vim.fn.sign_define("DapBreakpointCondition", { text = "◆", texthl = "DapBreakpointCondition" })
@@ -1465,62 +1536,36 @@ require("lazy").setup({
 		},
 
 		{
-			"GustavEikaas/easy-dotnet.nvim",
-			ft = "cs",
-			enabled = vim.fn.executable("dotnet") == 1,
-			cond = false,
+			"olimorris/codecompanion.nvim",
+			event = "VeryLazy",
 			config = function()
-				vim.cmd("compiler dotnet")
-				vim.g.dotnet_errors_only = true
-				vim.g.dotnet_show_project_file = false
-				local dotnet = require("easy-dotnet")
-				dotnet.setup({
-					auto_bootstrap_namespace = {
-						type = "file_scoped",
+				local cc = require("codecompanion")
+				cc.setup({
+					display = {
+						cli = {
+							window = {
+								width = 0.49,
+							},
+						},
+						input = {
+							title = "Proompt",
+						},
 					},
-					notifications = {
-						handler = false,
-					},
-					lsp = {
-						auto_refresh_codelens = false,
-						config = {
-							settings = {
-								["csharp|background_analysis"] = {
-									dotnet_analyzer_diagnostics_scope = "openFiles",
-									dotnet_compiler_diagnostics_scope = "openFiles",
-								},
-								["csharp|symbol_search"] = {
-									dotnet_search_reference_assemblies = true,
-								},
-								["csharp|completion"] = {
-									dotnet_show_name_completion_suggestions = true,
-									dotnet_show_completion_items_from_unimported_namespaces = true,
-									dotnet_provide_regex_completions = true,
-								},
-								["csharp|code_lens"] = {
-									dotnet_enable_references_code_lens = false,
-								},
-								["csharp|inlay_hints"] = {
-									csharp_enable_inlay_hints_for_implicit_object_creation = true,
-									csharp_enable_inlay_hints_for_implicit_variable_types = true,
-									csharp_enable_inlay_hints_for_lambda_parameter_types = true,
-									csharp_enable_inlay_hints_for_types = true,
-									dotnet_enable_inlay_hints_for_indexer_parameters = true,
-									dotnet_enable_inlay_hints_for_literal_parameters = true,
-									dotnet_enable_inlay_hints_for_object_creation_parameters = true,
-									dotnet_enable_inlay_hints_for_other_parameters = true,
-									dotnet_enable_inlay_hints_for_parameters = true,
-									dotnet_suppress_inlay_hints_for_parameters_that_differ_only_by_suffix = true,
-									dotnet_suppress_inlay_hints_for_parameters_that_match_argument_name = true,
-									dotnet_suppress_inlay_hints_for_parameters_that_match_method_intent = true,
-								},
-								["csharp|formatting"] = {
-									dotnet_organize_imports_on_format = true,
+					interactions = {
+						cli = {
+							agents = {
+								codex_resume = {
+									cmd = "/bin/zsh",
+									args = { "-ic", "codex resume --last" },
+									provider = "terminal",
 								},
 							},
 						},
 					},
 				})
+				vim.keymap.set({ "n", "x" }, "<leader>ai", function()
+					cc.cli({ agent = "codex_resume", prompt = true })
+				end)
 			end,
 		},
 	},

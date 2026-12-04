@@ -290,6 +290,7 @@ vim.api.nvim_create_autocmd("VimEnter", {
 					only_files()
 					vim.api.nvim_exec_autocmds("User", {
 						pattern = "VimReady",
+						modeline = false,
 					})
 				end, 25)
 			end)
@@ -1263,6 +1264,31 @@ require("lazy").setup({
 						},
 					},
 				})
+				vim.lsp.config("julials", {
+					capabilities = capabilities,
+					root_markers = {
+						"JuliaProject.toml",
+						"Project.toml",
+						".git",
+					},
+					cmd = {
+						"taskset",
+						"-c",
+						"9,11,13,15",
+						"julia",
+						"--startup-file=no",
+						"--history-file=no",
+						"--compile=min",
+						"--project=@nvim-lspconfig",
+						"--sysimage=" .. vim.fn.expand("~/.julia/sysimages/julials.so"),
+						"-e",
+						"using LanguageServer; runserver()",
+					},
+					reuse_client = function(client, config)
+						return client.name == config.name
+					end,
+				})
+				vim.lsp.enable("julials")
 
 				-- :Mason
 				-- require("mason-tool-installer").setup({ ensure_installed = { ... }})
@@ -1322,9 +1348,6 @@ require("lazy").setup({
 			"Saghen/blink.cmp",
 			event = "VeryLazy",
 			version = "1.*",
-			dependencies = {
-				"folke/lazydev.nvim",
-			},
 			--- @module 'blink.cmp'
 			--- @type blink.cmp.Config
 			opts = {
@@ -1350,7 +1373,10 @@ require("lazy").setup({
 					},
 				},
 				sources = {
-					default = { "lsp", "path", "snippets", "lazydev", "buffer" },
+					default = { "lsp", "path", "snippets", "buffer" },
+					per_filetype = {
+						lua = { inherit_defaults = true, "lazydev" },
+					},
 					providers = {
 						lazydev = { module = "lazydev.integrations.blink", score_offset = 100 },
 					},

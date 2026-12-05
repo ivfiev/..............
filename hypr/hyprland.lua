@@ -237,7 +237,7 @@ hl.window_rule({
 })
 hl.window_rule({
 	name = "",
-	match = { class = [[bluetui|nm-connection-editor|org\.pulseaudio\.pavucontrol|steam|Matplotlib]] },
+	match = { class = [[bluetui|nm-connection-editor|org\.pulseaudio\.pavucontrol|steam|Matplotlib|gksqt]] },
 	float = true,
 	maximize = false,
 	center = true,

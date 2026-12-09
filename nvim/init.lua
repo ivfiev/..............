@@ -213,13 +213,6 @@ vim.api.nvim_create_user_command("CheckTime", check_time, {})
 vim.api.nvim_create_autocmd("FocusGained", {
 	callback = check_time,
 })
-vim.api.nvim_create_autocmd("WinLeave", {
-	callback = function()
-		if vim.bo.filetype == "codecompanion_cli" then
-			check_time()
-		end
-	end,
-})
 
 -- shadas & sessions
 vim.api.nvim_create_user_command("SessionSave", function()
@@ -384,18 +377,12 @@ vim.keymap.set("t", "<S-Esc>", [[<C-\><C-n>]])
 vim.keymap.set("t", "<C-o>", [[<C-\><C-n><C-o>]])
 vim.api.nvim_create_autocmd({ "TermOpen", "BufEnter", "TabEnter" }, {
 	callback = function()
-		if vim.bo.buftype == "terminal" and (vim.bo.filetype == "" or vim.bo.filetype == "codecompanion_cli") then
+		if vim.bo.buftype == "terminal" and vim.bo.filetype == "" then
 			local buf = vim.api.nvim_get_current_buf()
 			vim.schedule(function()
 				if vim.api.nvim_get_current_buf() == buf then
 					LAST_TERM = buf
 					vim.cmd("startinsert")
-					if vim.bo.filetype == "codecompanion_cli" and vim.opt_local.buflisted ~= true then
-						vim.opt_local.number = false
-						vim.opt_local.relativenumber = false
-						vim.opt_local.signcolumn = "no"
-						vim.opt_local.buflisted = true
-					end
 				end
 			end)
 		end
@@ -483,6 +470,26 @@ vim.keymap.set("n", "<leader>gp", function()
 	end)
 end)
 vim.keymap.set("n", "<leader>gb", ":G blame<CR>", { silent = true })
+
+-- ai
+local ns_ai = vim.api.nvim_create_namespace("ai")
+vim.api.nvim_set_hl(0, "AIYank", {
+	bg = "#590016",
+})
+vim.keymap.set("x", "<leader>ai", function()
+	local start = vim.fn.line("v")
+	local finish = vim.fn.line(".")
+	if start > finish then
+		start, finish = finish, start
+	end
+	local lines = vim.api.nvim_buf_get_lines(0, start - 1, finish, false)
+	local path = vim.fn.expand("%:.")
+	local ft = vim.bo.filetype
+	local context = string.format("%s:%d-%d\n```%s\n%s\n```\n", path, start, finish, ft, table.concat(lines, "\n"))
+	vim.fn.setreg("+", context)
+	vim.cmd("norm! \27")
+	vim.hl.range(0, ns_ai, "AIYank", { start - 1, 0 }, { finish - 1, 0 }, { regtype = "V", timeout = 250 })
+end)
 
 -- general
 vim.lsp.log.set_level("ERROR")
@@ -1559,40 +1566,6 @@ require("lazy").setup({
 					dapui.close()
 					unset_maps()
 				end
-			end,
-		},
-
-		{
-			"olimorris/codecompanion.nvim",
-			event = "VeryLazy",
-			config = function()
-				local cc = require("codecompanion")
-				cc.setup({
-					display = {
-						cli = {
-							window = {
-								width = 0.49,
-							},
-						},
-						input = {
-							title = "Proompt",
-						},
-					},
-					interactions = {
-						cli = {
-							agents = {
-								codex_resume = {
-									cmd = "/bin/zsh",
-									args = { "-ic", "codex resume --last" },
-									provider = "terminal",
-								},
-							},
-						},
-					},
-				})
-				vim.keymap.set({ "n", "x" }, "<leader>ai", function()
-					cc.cli({ agent = "codex_resume", prompt = true })
-				end)
 			end,
 		},
 	},

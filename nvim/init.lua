@@ -6,6 +6,7 @@ vim.keymap.set({ "n", "x" }, "!", ":norm! ")
 
 vim.g.loaded_netrw = 1
 vim.g.loaded_netrwPlugin = 1
+vim.g.loaded_nvim_dir_plugin = 1
 
 vim.opt.number = true
 vim.opt.relativenumber = false
@@ -16,7 +17,7 @@ vim.opt.cmdheight = 0
 vim.opt.foldmethod = "indent"
 vim.opt.foldlevel = 99
 vim.opt.winborder = "rounded"
-vim.opt.shortmess:append("I")
+vim.opt.shortmess:append("Iu")
 vim.opt.showtabline = 0
 vim.opt.laststatus = 3
 vim.opt.sessionoptions = "buffers,folds,tabpages,winsize" -- options(!), curdir, tabpages
@@ -31,29 +32,29 @@ vim.keymap.set({ "n", "x" }, "q", "<Nop>")
 vim.keymap.set("n", "<leader>q", "q") -- @ in v already works
 vim.keymap.set("n", "qi", "gi")
 vim.keymap.set("n", "qv", "gv")
-vim.keymap.set("n", "qg", ":g//norm! 0/<Left><Left><Left><Left><Left><Left><Left><Left><Left>", { silent = false })
+vim.keymap.set("n", "qg", ":g//norm! 0/<Left><Left><Left><Left><Left><Left><Left><Left><Left>", { silent = false }) -- <C-F>
 vim.keymap.set(
 	"n",
 	"qr",
-	":%s///g | update<Left><Left><Left><Left><Left><Left><Left><Left><Left><Left><Left><Left>",
+	":%s///g | update<Left><Left><Left><Left><Left><Left><Left><Left><Left><Left><Left><Left>", -- <C-F>
 	{ silent = false }
 )
 vim.keymap.set(
 	"x",
 	"qr",
-	":s/// | update<Left><Left><Left><Left><Left><Left><Left><Left><Left><Left><Left>",
+	":s/// | update<Left><Left><Left><Left><Left><Left><Left><Left><Left><Left><Left>", -- <C-F>
 	{ silent = false }
 )
 vim.keymap.set(
 	"n",
 	"qR",
-	":cdo s///c | update<Left><Left><Left><Left><Left><Left><Left><Left><Left><Left><Left><Left>",
+	":cdo s///c | update<Left><Left><Left><Left><Left><Left><Left><Left><Left><Left><Left><Left>", -- <C-F>
 	{ silent = false }
 )
 vim.keymap.set("n", "qd", ':cdo execute "norm! "<Left>', { silent = false }) --  <Esc>, C-v + Esc, etc
 vim.keymap.set({ "n", "x" }, "<leader>jq", ':%! jq ""<Left>', { silent = false })
 
-vim.keymap.set("n", "Q", function()
+vim.keymap.set("n", "qf", function()
 	for _, win in ipairs(vim.api.nvim_list_wins()) do
 		local buf = vim.api.nvim_win_get_buf(win)
 		if vim.bo[buf].buftype == "quickfix" then
@@ -79,6 +80,7 @@ vim.opt.hlsearch = false
 
 vim.opt.clipboard = "unnamedplus" -- +clipboard
 vim.opt.swapfile = false
+vim.opt.updatetime = 500
 vim.opt.report = 999999
 
 vim.g.netrw_browse_split = 0
@@ -113,8 +115,7 @@ vim.keymap.set({ "n", "x" }, "{", "<CMD>keepjumps norm! {<CR>", { silent = true 
 vim.keymap.set({ "n", "x" }, "}", "<CMD>keepjumps norm! }<CR>", { silent = true })
 
 vim.keymap.set("n", "<leader><Tab>", ":tab split<CR>", { silent = true })
-vim.keymap.set("n", "u", ":silent undo<CR>", { silent = true })
-vim.keymap.set("n", "U", ":silent redo<CR>", { silent = true })
+vim.keymap.set("n", "U", "<C-r>")
 vim.keymap.set("n", "<C-r>", "U") -- C-restore
 vim.keymap.set("i", "<C-BS>", "<C-w>")
 vim.keymap.set("i", "<C-w>", "<C-o><C-w>")
@@ -136,9 +137,9 @@ vim.keymap.set("n", "zz", "zHzz")
 
 -- random autocmds
 vim.api.nvim_set_hl(0, "OnYankHighlight", { bg = "#FF4400" })
-vim.api.nvim_create_autocmd("TextYankPost", {
+vim.api.nvim_create_autocmd({ "TextYankPost", "TextPutPost" }, {
 	callback = function()
-		vim.highlight.on_yank({
+		vim.hl.hl_op({
 			higroup = "OnYankHighlight",
 			timeout = 150,
 		})
@@ -195,23 +196,6 @@ vim.api.nvim_create_autocmd("BufReadPost", {
 	callback = function()
 		pcall(vim.cmd, [[norm! g`"zz]])
 	end,
-})
-local function check_time()
-	local bufs = vim.api.nvim_list_bufs()
-	for _, buf in ipairs(bufs) do
-		if
-			vim.bo[buf].buftype == ""
-			and vim.api.nvim_buf_is_loaded(buf)
-			and not vim.bo[buf].modified
-			and vim.api.nvim_buf_get_name(buf) ~= ""
-		then
-			pcall(vim.cmd.checktime, buf)
-		end
-	end
-end
-vim.api.nvim_create_user_command("CheckTime", check_time, {})
-vim.api.nvim_create_autocmd("FocusGained", {
-	callback = check_time,
 })
 
 -- shadas & sessions
@@ -275,9 +259,7 @@ vim.api.nvim_create_autocmd("VimEnter", {
 			vim.cmd("rshada!")
 			-- restore sesh
 			vim.schedule(function()
-				if not restarting(vim.v.startreason) then
-					vim.cmd("SessionLoad")
-				end
+				vim.cmd("SessionLoad")
 				-- kill garbage bufs
 				vim.defer_fn(function()
 					only_files()
@@ -295,14 +277,20 @@ vim.api.nvim_create_autocmd("VimLeavePre", {
 		-- drop garbage bufs again for good measure
 		only_files()
 		-- if in a project - store session
-		if IS_DIRECTORY_SESSION and not restarting(vim.v.exitreason) then
+		if IS_DIRECTORY_SESSION then
 			vim.cmd("SessionSave")
 		end
 	end,
 })
-function restarting(reason)
-	return type(reason) == "string" and reason:find("restart", 1, true)
-end
+vim.keymap.set("n", "ZR", function()
+	only_files()
+	if IS_DIRECTORY_SESSION then
+		vim.cmd("SessionSave")
+		vim.cmd("cd " .. ORIGINAL_DIRECTORY)
+		IS_DIRECTORY_SESSION = false
+	end
+	vim.cmd("restart!")
+end)
 
 -- marks
 for l in string.gmatch("abcdefghijklmnopqrstuvwxyz", ".") do
@@ -318,13 +306,6 @@ for i = 1, 9 do
 		pcall(vim.cmd.tabnext, i)
 	end)
 end
-vim.keymap.set("n", "ZR", function()
-	only_files()
-	if IS_DIRECTORY_SESSION then
-		vim.cmd("cd " .. ORIGINAL_DIRECTORY)
-	end
-	vim.cmd("norm! ZR")
-end)
 
 -- highlighting
 vim.keymap.set("n", "*", function()
@@ -488,7 +469,7 @@ vim.keymap.set("x", "<leader>ai", function()
 	local context = string.format("%s:%d-%d\n```%s\n%s\n```\n", path, start, finish, ft, table.concat(lines, "\n"))
 	vim.fn.setreg("+", context)
 	vim.cmd("norm! \27")
-	vim.hl.range(0, ns_ai, "AIYank", { start - 1, 0 }, { finish - 1, 0 }, { regtype = "V", timeout = 250 })
+	vim.hl.range(0, ns_ai, "AIYank", { start - 1, 0 }, { finish - 1, 0 }, { regtype = "V", timeout = 150 })
 end)
 
 -- general
@@ -554,21 +535,9 @@ require("vim._core.ui2").enable({
 	enable = true,
 	msg = {
 		targets = "msg",
-		cmd = {
-			height = 0.5,
-		},
-		dialog = {
-			height = 0.5,
-		},
-		msg = {
-			height = 0.8,
-			timeout = 5000,
-		},
-		pager = {
-			height = 0.8,
-		},
 	},
 })
+vim.opt.messagesopt:append("timeout:5000")
 local ui2messages = require("vim._core.ui2.messages")
 vim.keymap.set("n", "<leader>d", ui2messages.msg_clear) -- dismiss floating notifications
 
@@ -660,6 +629,7 @@ require("lazy").setup({
 						hl.TelescopeResultsComment = { fg = hl.LineNr.fg, bg = "NONE", italic = true }
 						hl.PreProc = { fg = c.purple }
 						hl.Folded = { fg = hl.LineNr.fg, bg = "NONE" }
+						hl.MCursor = { bg = "#CCCCCC" }
 						vim.api.nvim_set_hl(0, "TelescopeMatching", {
 							fg = hl.CursorLineNr.fg,
 							bg = hl.Search.bg,
@@ -701,10 +671,10 @@ require("lazy").setup({
 						return
 					end
 					vim.treesitter.start(buf, lang)
-					vim.wo[0][0].foldexpr = "v:lua.vim.treesitter.foldexpr()"
+					vim.wo[0][0].foldexpr = vim.treesitter.foldexpr
 					vim.wo[0][0].foldmethod = "expr"
 					if not vim.list_contains(no_indentexpr, lang) then
-						vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+						vim.bo.indentexpr = require("nvim-treesitter").indentexpr
 					end
 				end
 				vim.api.nvim_create_autocmd("FileType", {
